@@ -1,6 +1,7 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import { Terminal, TerminalLine } from './index';
+import { Terminal } from './index';
+import type { TerminalLine } from './index';
 import './styles/index.css';
 
 const demoLines: TerminalLine[] = [
@@ -11,7 +12,9 @@ const demoLines: TerminalLine[] = [
   { value: 'Parsing assets', type: 'progress', progressPercent: 80, progressChar: '>', delay: 1200 },
   { value: 'ERROR: Missing coffee.exe', type: 'input', delay: 1000 },
   { value: 'Just kidding. Everything is ready!', type: 'text', delay: 500 },
-  // { value: 'clear', type: 'clear', delay: 1500 },
+  { value: 'clear', type: 'clear', delay: 1500 },
+  { value: 'Text after Clear', type: 'input', prompt: '~/user >', promptColor: '#00ff00', delay: 500 },
+  { value: 'Checking again', type: 'input', prompt: '~/user >', promptColor: '#00ff00', delay: 500 },
 ];
 
 function App() {

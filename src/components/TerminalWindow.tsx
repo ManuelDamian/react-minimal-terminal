@@ -1,17 +1,26 @@
-import React from 'react';
+import type { CSSProperties, ReactNode, Ref } from 'react';
 
 interface TerminalWindowProps {
-  children: React.ReactNode;
-  title?: string;
+  children: ReactNode;
+  title: string;
+  className: string;
+  style: CSSProperties;
+  scrollable: boolean;
+  contentRef: Ref<HTMLDivElement>;
 }
 
-export const TerminalWindow: React.FC<TerminalWindowProps> = ({ children, title = 'bash' }) => {
+export function TerminalWindow({ children, title, className, style, scrollable, contentRef }: TerminalWindowProps) {
   return (
-    <div className="terminal-window">
+    <div className={`terminal-window ${className}`} style={style}>
       <div className="terminal-window-title">{title}</div>
-      <div className="terminal-content">
+      <div
+        ref={contentRef}
+        className={scrollable ? 'terminal-content terminal-content-scroll' : 'terminal-content'}
+        // Focusable so keyboard users can scroll it.
+        tabIndex={scrollable ? 0 : undefined}
+      >
         {children}
       </div>
     </div>
   );
-};
+}

@@ -23,9 +23,8 @@ export default defineConfig({
     rollupOptions: {
       external: ['react', 'react/jsx-runtime'],
       output: {
-        globals: {
-          react: 'React'
-        }
+        // Lets React Server Component frameworks (Next.js app router) import the library directly.
+        banner: "'use client';"
       }
     }
   }

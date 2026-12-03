@@ -16,6 +16,8 @@
   padding: 75px 45px 35px;
   position: relative;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
 }
 
 .terminal-window::before {
@@ -47,9 +49,21 @@
   text-align: left;
 }
 
+.terminal-content-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* Keep lines at their full height inside the scrolling flex column. */
+.terminal-content > * {
+  flex-shrink: 0;
+}
+
 .terminal-line {
   display: block;
   line-height: 2;
+  min-height: 2em;
   margin: 0;
   white-space: pre-wrap;
   text-align: left;
@@ -61,6 +75,24 @@
     color: var(--term-text-subtle);
 }
 
+.terminal-bar {
+  display: inline-block;
+  height: 1.1em;
+  vertical-align: text-bottom;
+}
+
+.terminal-bar-fill {
+  display: block;
+  height: 100%;
+  background: currentColor;
+}
+
+@media (forced-colors: active) {
+  .terminal-bar-fill {
+    background: CanvasText;
+  }
+}
+
 .terminal-cursor {
   font-family: monospace;
   margin-left: 0.5em;
@@ -70,5 +102,11 @@
 @keyframes blink {
   50% {
     opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .terminal-cursor {
+    animation: none;
   }
 }
