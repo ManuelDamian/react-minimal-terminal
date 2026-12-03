@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.2.0
 
 ### Changed
 - **Breaking:** the minimum supported Node.js version is now 20 (was 18).
