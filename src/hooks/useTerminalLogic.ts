@@ -1,135 +1,97 @@
-import { useState, useEffect, useRef } from 'react';
-import { TerminalLine, TerminalOptions } from '../types';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { TerminalLine, TerminalOptions } from '../types';
 
-interface UseTerminalLogicReturn {
-  visibleLines: { line: TerminalLine; text: string; isComplete: boolean }[];
-  isAnimationComplete: boolean;
-  restart: () => void;
+export interface VisibleLine {
+  line: TerminalLine;
+  text: string;
+  isComplete: boolean;
+  progress?: { char: string; step: number; length: number; percent: number };
 }
 
-export function useTerminalLogic(
-  lineData: TerminalLine[],
-  options: TerminalOptions = {}
-): UseTerminalLogicReturn {
-  // Merge default options with provided ones
-  const config = {
-    startDelay: 600,
-    typeDelay: 90,
-    lineDelay: 1500,
-    progressLength: 40,
-    progressChar: '█',
-    progressPercent: 100,
-    cursor: '▋',
-    ...options,
-  };
-
-  const [visibleLines, setVisibleLines] = useState<{ line: TerminalLine; text: string; isComplete: boolean }[]>([]);
-  const [isAnimationComplete, setIsAnimationComplete] = useState(false);
-
-  // Ref to track animation state and prevent memory leaks/duplicate loops
-  const animationRef = useRef<boolean>(true);
-
-  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
-  const runAnimation = async () => {
-    animationRef.current = true;
-    setVisibleLines([]);
-    setIsAnimationComplete(false);
-
-    await wait(config.startDelay!);
-
-    for (let i = 0; i < lineData.length; i++) {
-      if (!animationRef.current) break;
-
-      const line = lineData[i];
-      const delay = line.delay || config.lineDelay!;
-      const type = line.type || 'text';
-
-      if (type === 'input') {
-        // Animated Typing
-        const fullText = line.value || '';
-        const charDelay = line.typeDelay || config.typeDelay!;
-
-        // Add line to visible list with empty text
-        setVisibleLines((prev) => [...prev, { line, text: '', isComplete: false }]);
-
-        for (let charIndex = 0; charIndex < fullText.length; charIndex++) {
-          if (!animationRef.current) break;
-          await wait(charDelay);
-
-          setVisibleLines((prev) => {
-            const updated = [...prev];
-            updated[updated.length - 1] = {
-              ...updated[updated.length - 1],
-              text: fullText.slice(0, charIndex + 1)
-            };
-            return updated;
-          });
-        }
-
-        setVisibleLines((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1].isComplete = true;
-          return updated;
-        });
-
-        await wait(delay);
-      }
-      else if (type === 'progress') {
-        // Animated Progress Bar
-        const pLength = line.progressLength || config.progressLength!;
-        const pChar = line.progressChar || config.progressChar!;
-        const pMaxPercent = line.progressPercent || config.progressPercent!;
-
-        setVisibleLines((prev) => [...prev, { line, text: '', isComplete: false }]);
-
-        for (let j = 1; j <= pLength; j++) {
-          if (!animationRef.current) break;
-          await wait(config.typeDelay!);
-
-          const percent = Math.round((j / pLength) * 100);
-          const bar = pChar.repeat(j);
-
-          setVisibleLines((prev) => {
-            const updated = [...prev];
-            updated[updated.length - 1] = {
-              ...updated[updated.length - 1],
-              text: `${bar} ${percent}%`
-            };
-            return updated;
-          });
-
-          if (percent >= pMaxPercent) break;
-        }
-
-        setVisibleLines((prev) => {
-          const updated = [...prev];
-          updated[updated.length - 1].isComplete = true;
-          return updated;
-        });
-
-        await wait(delay);
-      }
-      else {
-        // Instant Text
-        setVisibleLines((prev) => [...prev, { line, text: line.value || '', isComplete: true }]);
-        await wait(delay);
-      }
-    }
-
-    setIsAnimationComplete(true);
-  };
+/**
+ * Runs the animation. `linesKey` is the JSON of the lines, so the sequence
+ * restarts only when their content changes, not on every new array identity.
+ */
+export function useTerminalLogic(linesKey: string, options: TerminalOptions) {
+  const [visibleLines, setVisibleLines] = useState<VisibleLine[]>([]);
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  const stopRef = useRef(() => {});
 
   useEffect(() => {
-    runAnimation();
-    return () => {
-      animationRef.current = false;
-    };
-  }, [lineData]);
+    const lines: TerminalLine[] = JSON.parse(linesKey);
+    setVisibleLines([]);
+    if (lines.length === 0) return;
 
-  return {
-    visibleLines,
-    isAnimationComplete,
-    restart: runAnimation,
-  };
+    // Clearing the pending timeout is enough to cancel: its promise never resolves.
+    let timer: ReturnType<typeof setTimeout>;
+    const wait = (ms: number) => new Promise<void>((resolve) => { timer = setTimeout(resolve, ms); });
+    const stop = () => clearTimeout(timer);
+    stopRef.current = stop;
+
+    const push = (item: VisibleLine) => setVisibleLines((prev) => [...prev, item]);
+    const patchLast = (patch: Partial<VisibleLine>) =>
+      setVisibleLines((prev) => [...prev.slice(0, -1), { ...prev[prev.length - 1], ...patch }]);
+
+    const run = async () => {
+      const config = optionsRef.current;
+      const typeDelay = config.typeDelay ?? 90;
+      const lineDelay = config.lineDelay ?? 1500;
+
+      await wait(config.startDelay ?? 600);
+
+      for (const line of lines) {
+        const type = line.type ?? 'text';
+        const charDelay = line.typeDelay ?? typeDelay;
+
+        if (type === 'input' || type === 'clear') {
+          // Array.from keeps emojis and other surrogate pairs in one piece.
+          const chars = Array.from(type === 'clear' ? 'clear' : line.value ?? '');
+          push({ line, text: '', isComplete: false });
+          let text = '';
+          for (const char of chars) {
+            await wait(charDelay);
+            text += char;
+            patchLast({ text });
+          }
+          patchLast({ isComplete: true });
+        } else if (type === 'progress') {
+          const length = Math.max(1, Math.floor(line.progressLength ?? config.progressLength ?? 40) || 1);
+          const target = Math.min(100, Math.max(0, line.percent ?? line.progressPercent ?? config.progressPercent ?? 100));
+          const steps = Math.round((length * target) / 100);
+          const char = line.progressChar || config.progressChar || '█';
+          push({ line, text: '', isComplete: steps === 0, progress: { char, step: 0, length, percent: 0 } });
+          for (let step = 1; step <= steps; step++) {
+            await wait(charDelay);
+            const percent = step === steps ? Math.round(target) : Math.round((step / length) * 100);
+            patchLast({ progress: { char, step, length, percent }, isComplete: step === steps });
+          }
+        } else {
+          push({ line, text: line.value ?? '', isComplete: true });
+        }
+
+        await wait(line.delay ?? lineDelay);
+        if (type === 'clear') setVisibleLines([]);
+      }
+
+      const last = lines[lines.length - 1];
+      if (last.type === 'clear') return;
+      if (last.value?.toLowerCase().trim() === 'clear') {
+        await wait(lineDelay);
+        setVisibleLines([]);
+      } else {
+        push({ line: { value: '', type: 'input' }, text: '', isComplete: false });
+      }
+    };
+
+    run();
+    return stop;
+  }, [linesKey]);
+
+  const clear = useCallback(() => {
+    stopRef.current();
+    setVisibleLines([]);
+  }, []);
+
+  return { visibleLines, clear };
 }

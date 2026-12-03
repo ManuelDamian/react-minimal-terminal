@@ -24,15 +24,21 @@ This project is a modern, enhanced version of the original [termynal.js](https:/
 pnpm add react-minimal-terminal
 ```
 
+Import the stylesheet once in your app:
+
+```ts
+import 'react-minimal-terminal/style.css';
+```
+
 ## 🛠 Usage
 
 ### 1. Array-based Approach (Prop-based)
 Ideal for static sequences or data coming from an API.
 
 ```tsx
-import { Terminal } from 'react-minimal-terminal';
+import { Terminal, type TerminalLine } from 'react-minimal-terminal';
 
-const demoLines = [
+const demoLines: TerminalLine[] = [
   { 
     value: 'Initializing system...', 
     type: 'input', 
@@ -117,6 +123,9 @@ function App() {
 | `size` | `'S' \| 'M' \| 'L'` | `'M'` | Window size preset (Small, Medium, Large). |
 | `autoExpanding` | `boolean` | `true` | If `false`, the window maintains fixed height with a scrollbar. |
 | `className` | `string` | `''` | Additional CSS classes for the container. |
+| `ref` | `Ref<TerminalHandle>` | - | `ref.current.clear()` stops the animation and wipes the screen. |
+
+The animation restarts when the content of `lines` (or of the declarative children) changes.
 
 ### Line Types & Components
 
@@ -128,7 +137,7 @@ Simulates a user typing into the terminal.
   - `prompt` (string): Custom prompt symbol (e.g., `>>>`, `~/user >`). Default: `$`.
   - `promptColor` (string): Color of the prompt (Hex, RGB, or CSS color name).
   - `typeDelay` (number): Speed of each character in ms.
-  - `delay` (number): Pause before starting this line in ms.
+  - `delay` (number): Pause after this line in ms.
 
 #### 2. `text` / `<Terminal.Text>`
 Displays static system output.
@@ -137,7 +146,7 @@ Displays static system output.
   - `value` / `children` (string): The text to display.
   - `prompt` (string): Optional prompt symbol to prefix the output.
   - `promptColor` (string): Color of the prefix prompt.
-  - `delay` (number): Pause before showing this line in ms.
+  - `delay` (number): Pause after this line in ms.
 
 #### 3. `progress` / `<Terminal.Progress>`
 Displays an animated loading bar.
@@ -146,13 +155,16 @@ Displays an animated loading bar.
   - `percent` / `progressPercent` (number): Target percentage to reach (0-100).
   - `progressChar` (string): Character used for the bar (default: `█`).
   - `progressLength` (number): Total number of characters in the bar.
-  - `delay` (number): Pause before starting the progress in ms.
+  - `typeDelay` (number): Time per bar step in ms.
+  - `delay` (number): Pause after the bar finishes in ms.
+
+The default `█` bar is drawn as a solid block, without seams between characters. Any other `progressChar` is rendered as text.
 
 #### 4. `clear` / `<Terminal.Line type="clear">`
 Clears the terminal screen.
-- **Behavior**: Types the word "clear" $\rightarrow$ waits $\rightarrow$ wipes all visible lines.
+- **Behavior**: Types the word "clear" $\rightarrow$ waits $\rightarrow$ wipes all visible lines, then continues with the next line.
 - **Props**: 
-  - `delay` (number): Pause before typing "clear" in ms.
+  - `delay` (number): Pause between typing "clear" and wiping the screen, in ms.
 
 ---
 
@@ -167,6 +179,9 @@ Pass these to the `options` prop of the `<Terminal />` component.
 | `typeDelay` | `number` | `90` | Default speed for typing effects. |
 | `lineDelay` | `number` | `1500` | Default pause between lines. |
 | `cursor` | `string` | `'▋'` | The character used for the blinking cursor. |
+| `progressLength` | `number` | `40` | Default bar length in characters. |
+| `progressChar` | `string` | `'█'` | Default bar character. |
+| `progressPercent` | `number` | `100` | Default target percentage. |
 | `promptColor` | `string` | `undefined` | Default color for all prompts if not specified per line. |
 
 ### `TerminalTheme`
@@ -179,11 +194,11 @@ Pass these to the `options` prop of the `<Terminal />` component.
 
 ## 🛠 Compatibility
 
-This library is compatible with **React 16.8.0** and above.
+This library requires **Node.js 20** or above and is compatible with **React 17.0** and above. Building it from source needs Node.js 20.19+ or 22.12+ (required by Vite).
 
 | React Version | Compatibility | Reason |
 | :--- | :--- | :--- |
-| **< 16.8** | ❌ No | Requires React Hooks. |
-| **16.8 to 17** | ✅ Yes | Full support for Hooks. |
-| **18** | ✅ Yes | Compatible with Concurrent Mode and `createRoot`. |
+| **< 17** | ❌ No | Requires `react/jsx-runtime`. |
+| **17** | ✅ Yes | Full support. |
+| **18** | ✅ Yes | Compatible with Concurrent Mode, `StrictMode` and `createRoot`. |
 | **19** | ✅ Yes | Verified compatibility with the latest React version. |

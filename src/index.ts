@@ -1,5 +1,3 @@
-import { Terminal } from './components/Terminal';
-import type { TerminalLine, TerminalOptions, TerminalTheme } from './types';
-
-export { Terminal };
-export type { TerminalLine, TerminalOptions, TerminalTheme };
+export { Terminal } from './components/Terminal';
+export type { TerminalProps } from './components/Terminal';
+export type { TerminalHandle, TerminalLine, TerminalOptions, TerminalSize, TerminalTheme } from './types';

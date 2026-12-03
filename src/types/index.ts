@@ -29,3 +29,8 @@ export interface TerminalTheme {
   bg?: string;
   text?: string;
 }
+
+export interface TerminalHandle {
+  /** Stops the animation and wipes the screen. */
+  clear: () => void;
+}
